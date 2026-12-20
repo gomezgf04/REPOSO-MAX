@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Reposo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@200;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f1eee8;--dim:#78756f;--accent:#ff9f0a;--line:#1a1917;--card:#0e0d0c;--font:'Manrope',-apple-system,BlinkMacSystemFont,sans-serif}
+:root[data-tone="ambar"]{--ink:#ffb668;--dim:#75522d;--accent:#ff9500;--line:#22180c;--card:#120d06}
+:root[data-tone="rojo"]{--ink:#d94b38;--dim:#612219;--accent:#ff453a;--line:#210c09;--card:#120604}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.stage{flex:1;position:relative;min-height:0}
+.page{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+.page.on{display:flex}
+
+/* Reloj principal */
+#p-reloj{gap:clamp(8px,2vh,18px);cursor:pointer}
+.date{font-size:clamp(18px,2.7vw,32px);font-weight:600;color:var(--dim);letter-spacing:.01em;text-align:center}
+.time{font-size:clamp(92px,21vw,250px);font-weight:200;line-height:.92;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#analog{display:none;width:min(68vmin,420px);height:min(68vmin,420px)}
+#p-reloj[data-style="analog"] .time{display:none}
+#p-reloj[data-style="analog"] #analog{display:block}
+#p-reloj[data-style="analog"]{gap:clamp(12px,2.6vh,24px)}
+
+/* Calendario */
+#p-calendario{flex-direction:row;gap:clamp(24px,6vw,84px);padding:0 clamp(12px,4vw,48px)}
+.big{display:flex;flex-direction:column;align-items:flex-start;min-width:170px}
+.big b{font-size:clamp(96px,18vw,210px);font-weight:200;line-height:.9;color:var(--accent);font-variant-numeric:tabular-nums}
+.big span{font-size:clamp(22px,3vw,36px);font-weight:700;text-transform:capitalize;margin-top:6px}
+.big small{font-size:clamp(15px,1.9vw,22px);color:var(--dim);text-transform:capitalize;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1vw,12px);width:min(460px,54vw);text-align:center;font-variant-numeric:tabular-nums}
+.grid div{aspect-ratio:1;display:grid;place-items:center;border-radius:999px;font-size:clamp(14px,1.9vw,21px)}
+.grid .h{color:var(--dim);font-size:clamp(11px,1.3vw,14px);font-weight:700}
+.grid .t{background:var(--accent);color:#000;font-weight:800}
+
+/* Tiempo */
+#p-tiempo{gap:10px;text-align:center}
+.wx{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:640px;width:100%}
+#wc{background:none;border:0;color:var(--dim);font:inherit;font-size:clamp(18px,2.4vw,26px);font-weight:700;cursor:pointer;padding:4px 10px;border-radius:10px}
+#wt{font-size:clamp(76px,15vw,160px);font-weight:200;line-height:.95;font-variant-numeric:tabular-nums}
+#wd{font-size:clamp(18px,2.3vw,26px);color:var(--ink)}
+#wr{font-size:clamp(14px,1.6vw,18px);color:var(--dim);margin-top:2px}
+.hrs{display:flex;gap:clamp(14px,3vw,36px);margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hrs div{font-size:clamp(14px,1.7vw,19px);color:var(--dim)}
+.wb{display:flex;gap:18px;align-items:center;margin-top:10px;flex-wrap:wrap;justify-content:center}
+#wl{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;cursor:pointer}
+.wa{font-size:12px;color:var(--dim);text-decoration:none}
+
+/* Buscador */
+#p-asistente{justify-content:space-between;max-width:860px;margin:0 auto;width:100%;padding:4px 0}
+.log{flex:1;width:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:8px 4px;user-select:text;-webkit-user-select:text}
+.hint{margin:auto;text-align:center;color:var(--dim);font-size:clamp(16px,2vw,20px);line-height:1.5;max-width:440px}
+.links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.links a{padding:10px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700}
+.row{display:flex;gap:8px;width:100%;padding-top:8px}
+.row input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px;color:var(--ink);font:inherit;font-size:17px;outline:none}
+.row input:focus{border-color:var(--accent)}
+.row button{background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:0 16px;border-radius:14px;cursor:pointer;min-height:48px}
+.row .go{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* Barra inferior */
+nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:6px;transition:opacity .6s}
+nav button{background:none;border:1px solid transparent;color:var(--dim);font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border-radius:999px;cursor:pointer}
+nav button.on{color:var(--ink);background:var(--card);border-color:var(--line)}
+body.idle nav{opacity:.14}
+body.idle nav:hover{opacity:1}
+@media (max-width:640px){#p-calendario{flex-direction:column;gap:18px}.big{align-items:center}.grid{width:min(360px,88vw)}}
+
+/* Vista doble en inicio */
+body.home #p-reloj{right:42%;align-items:flex-start;padding-left:clamp(18px,4vw,52px);border-right:1px solid var(--line)}
+body.home #p-reloj .date{text-align:left;font-size:clamp(15px,2vw,24px)}
+body.home #p-reloj .time{font-size:clamp(74px,13.5vw,168px)}
+body.home #p-reloj #analog{width:min(42vw,340px);height:min(42vw,340px)}
+body.home #p-calendario,body.home #p-tiempo{left:58%;cursor:pointer}
+body.home #p-calendario{top:50%;flex-direction:row;gap:clamp(12px,2vw,26px);padding:8px clamp(12px,2.4vw,28px)}
+body.home #p-calendario .big{min-width:0}
+body.home #p-calendario .big b{font-size:clamp(46px,7vw,92px)}
+body.home #p-calendario .big span{font-size:clamp(14px,1.7vw,21px)}
+body.home #p-calendario .big small{font-size:clamp(11px,1.2vw,15px)}
+body.home #p-calendario .grid{width:min(240px,23vw);gap:clamp(2px,.4vw,6px)}
+body.home #p-calendario .grid div{font-size:clamp(10px,1.1vw,14px)}
+body.home #p-calendario .grid .h{font-size:clamp(9px,.9vw,11px)}
+body.home #p-tiempo{bottom:50%;border-bottom:1px solid var(--line);padding:8px clamp(12px,2.4vw,28px)}
+body.home #p-tiempo .wx{gap:2px}
+body.home #p-tiempo #wc{font-size:clamp(14px,1.6vw,20px);padding:2px 8px}
+body.home #p-tiempo #wt{font-size:clamp(46px,7vw,92px)}
+body.home #p-tiempo #wd{font-size:clamp(13px,1.5vw,18px)}
+body.home #p-tiempo #wr{font-size:clamp(11px,1.2vw,14px)}
+body.home #p-tiempo .hrs{margin-top:6px;padding-top:6px;gap:clamp(10px,1.8vw,22px)}
+body.home #p-tiempo .hrs div{font-size:clamp(11px,1.1vw,14px)}
+body.home #p-tiempo .wb{margin-top:4px;gap:10px}
+body.home #p-tiempo #wl{font-size:11px;padding:4px 10px}
+@media (orientation:portrait){
+  body.home #p-reloj{right:0;bottom:42%;align-items:center;padding-left:8px;border-right:0;border-bottom:1px solid var(--line)}
+  body.home #p-reloj .date{text-align:center}
+  body.home #p-reloj .time{font-size:clamp(80px,20vw,160px)}
+  body.home #p-calendario,body.home #p-tiempo{top:58%;bottom:0}
+  body.home #p-tiempo{left:0;right:50%;border-bottom:0;border-right:1px solid var(--line)}
+  body.home #p-calendario{left:50%;right:0;flex-direction:column;gap:8px}
+  body.home #p-calendario .big{align-items:center}
+  body.home #p-calendario .grid{width:min(220px,42vw)}
+}
+
+/* Modal ubicación */
+#dlg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
+#dlg.on{display:flex}
+#dlg .box{background:#121110;border:1px solid #2b2926;border-radius:20px;padding:20px;width:min(360px,92vw);display:flex;flex-direction:column;gap:12px}
+#dlg h2{font-size:18px;font-weight:700;text-align:center}
+#dlg input{background:#090807;border:1px solid #2b2926;border-radius:12px;padding:12px 14px;color:var(--ink);font:inherit;font-size:20px;text-align:center;outline:none}
+#dlg input:focus{border-color:var(--accent)}
+#dlg .msg{font-size:13px;color:var(--dim);text-align:center;min-height:18px}
+#kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#kp button,#dlg .acts button{background:#1b1917;border:1px solid #2b2926;color:var(--ink);font:inherit;font-size:20px;font-weight:700;padding:12px 0;border-radius:12px;cursor:pointer}
+#dlg .acts{display:flex;gap:8px}
+#dlg .acts button{flex:1;font-size:16px}
+#dlg .acts .go{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* Modo StandBy (#sb) */
+#sb{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:#000;overflow:hidden;touch-action:manipulation}
+#sb.on{display:flex}
+#sbt{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(44vw,76vh);line-height:.84;letter-spacing:-.055em;font-variant-numeric:tabular-nums;pointer-events:none}
+#sbt .d{display:inline-block;transition:color .25s}
+#sbt .c{display:inline-block;margin:0 -.03em;opacity:.92;transition:color .25s}
+#sbt .ap{font-size:.17em;font-weight:800;margin-left:.22em;align-self:flex-start;margin-top:.6em}
+#sb.flot #sbt{font-size:min(41vw,72vh)}
+#sb.flot #sbt .d:nth-child(1){transform:translateY(-.035em) rotate(-2deg)}
+#sb.flot #sbt .d:nth-child(2){transform:translateY(.03em) rotate(1.6deg)}
+#sb.flot #sbt .d:nth-child(4){transform:translateY(-.025em) rotate(-1.5deg)}
+#sb.flot #sbt .d:nth-child(5){transform:translateY(.035em) rotate(2deg)}
+#sb.cond #sbt,#sb.solar #sbt{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(54vw,90vh);letter-spacing:-.01em;line-height:.82}
+#sb.cond #sbt .c,#sb.solar #sbt .c{margin:0 .01em;transform:translateY(-.04em)}
+#sb.condwx #sbt{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(46vw,84vh);letter-spacing:-.01em;line-height:.82;margin-right:20vw}
+#sb.condwx #sbt .c{margin:0 .01em;transform:translateY(-.04em)}
+
+#sbi{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:clamp(15px,2.2vw,24px);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#d6d6da;text-align:right;line-height:1.25;pointer-events:none}
+#sb.condwx #sbi{top:14vh;right:max(28px,4vw);font-size:clamp(22px,3.2vw,38px);line-height:1.2}
+#sbsun{display:none;position:fixed;bottom:12vh;right:max(28px,4vw);font-size:clamp(18px,2.5vw,30px);font-weight:800;letter-spacing:.02em;pointer-events:none}
+#sb.condwx #sbsun{display:block}
+
+#sba,#sbr,#sbm{display:none;pointer-events:none}
+#sba{width:min(82vw,82vh);height:min(82vw,82vh)}
+#sbr,#sbm{width:100vw;height:100vh}
+#sb.analog #sba,#sb.analog12 #sba{display:block}
+#sb.radial #sbr{display:block}
+#sb.mundo #sbm{display:block}
+#sb.analog #sbt,#sb.analog #sbi,#sb.analog12 #sbt,#sb.analog12 #sbi,#sb.radial #sbt,#sb.radial #sbi,#sb.mundo #sbt,#sb.mundo #sbi{display:none}
+#sba text,#sbr text,#sbm text{font-family:var(--font);font-weight:800}
+
+/* Esfera Calendario */
+#sbcal{display:none;width:min(92vw,1060px);height:min(82vh,540px);border-radius:36px;padding:clamp(20px,3.5vw,42px);align-items:center;justify-content:space-between;gap:24px;pointer-events:none;transition:background .3s,border-color .3s}
+#sb.cal #sbcal{display:flex}
+#sb.cal #sbt,#sb.cal #sbi{display:none}
+.cal-left{display:flex;flex-direction:column;justify-content:space-between;height:100%;font-weight:800}
+.cal-left .cm{font-size:clamp(20px,2.7vw,34px);text-transform:capitalize;letter-spacing:-.01em}
+.cal-left .ct{font-size:clamp(22px,3vw,38px);font-variant-numeric:tabular-nums;margin-top:4px}
+.cal-left .cw{font-size:clamp(15px,1.9vw,22px);opacity:.78;text-transform:uppercase;letter-spacing:.05em}
+.cal-right{position:relative;display:flex;align-items:center;justify-content:center;flex:1;height:100%}
+.cal-big{font-size:min(38vw,56vh);font-weight:800;line-height:.84;letter-spacing:-.06em;font-variant-numeric:tabular-nums;opacity:.92}
+.cal-mini{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);align-content:center;gap:clamp(3px,.6vw,8px);max-width:340px;margin:auto;padding:12px;border-radius:18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.cal-mini span{text-align:center;font-size:clamp(11px,1.4vw,16px);font-weight:800;font-variant-numeric:tabular-nums;padding:3px 0;border-radius:999px}
+.cal-mini span.hd{opacity:.65;font-size:.82em}
+.cal-mini span.td{outline:2px solid currentColor}
+
+/* Esfera Tiempo */
+#sbwx{display:none;width:min(92vw,1060px);height:min(82vh,540px);border-radius:36px;padding:clamp(22px,3.8vw,44px);flex-direction:column;justify-content:space-between;pointer-events:none;transition:background .3s,border-color .3s}
+#sb.tiempo #sbwx{display:flex}
+#sb.tiempo #sbt,#sb.tiempo #sbi{display:none}
+.wx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.wx-city{font-size:clamp(24px,3.3vw,42px);font-weight:800;letter-spacing:-.02em}
+.wx-sub{font-size:clamp(16px,2.1vw,26px);font-weight:600;opacity:.85;margin-top:4px}
+.wx-clk{font-size:clamp(20px,2.6vw,32px);font-weight:800;font-variant-numeric:tabular-nums;opacity:.85}
+.wx-mid{display:flex;align-items:baseline;gap:clamp(16px,3vw,36px)}
+.wx-temp{font-size:min(24vw,34vh);font-weight:300;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.wx-hl{font-size:clamp(18px,2.3vw,28px);font-weight:700;opacity:.9}
+.wx-days{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.22)}
+.wx-day{display:flex;flex-direction:column;gap:4px;font-size:clamp(14px,1.8vw,22px);font-weight:700;font-variant-numeric:tabular-nums}
+.wx-day small{opacity:.75;font-size:.82em;text-transform:uppercase}
+
+#sb.sleep #sbi{color:#7a1812}
+#sb.sleep #sbcal,#sb.sleep #sbwx{background:#0a0202!important;border:2px solid #4a0e0a!important}
+#sb.sleep .wx-days{border-top-color:#3a0b08}
+
+/* Controles StandBy */
+#sbc{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px 12px;border-radius:999px;background:rgba(24,24,27,.86);border:1px solid rgba(255,255,255,.14);opacity:0;pointer-events:none;transition:opacity .25s;z-index:95}
+#sbc.on{opacity:1;pointer-events:auto}
+#sbc button,#sbp button{background:rgba(255,255,255,.1);border:0;color:#f5f5f7;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+#sbp{position:fixed;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 58px);left:50%;transform:translateX(-50%);display:none;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;padding:10px 16px;border-radius:20px;background:rgba(24,24,27,.92);border:1px solid rgba(255,255,255,.14);z-index:95}
+#sbp.on{display:flex}
+#sbp label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#d6d6da;cursor:pointer}
+#sbp input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="stage">
+  <section class="page on" id="p-reloj" aria-label="Reloj">
+    <div class="date" id="date"></div>
+    <p class="time" id="time">00:00</p>
+    <svg id="analog" viewBox="-100 -100 200 200" role="img" aria-label="Reloj analógico">
+      <g id="ticks"></g>
+      <g id="hh"><line y1="6" y2="-48" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></g>
+      <g id="mh"><line y1="8" y2="-72" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></g>
+      <g id="sh"><line y1="14" y2="-78" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><circle r="4" fill="var(--accent)"/></g>
+      <circle r="1.6" fill="var(--bg)"/>
+    </svg>
+  </section>
+  <section class="page" id="p-calendario" aria-label="Calendario">
+    <div class="big"><b id="dnum"></b><span id="dwk"></span><small id="dmon"></small></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section class="page" id="p-tiempo" aria-label="Tiempo">
+    <div class="wx">
+      <button id="wc">Ciudad</button>
+      <b id="wt">--°</b>
+      <span id="wd">Cargando…</span>
+      <small id="wr"></small>
+      <div class="hrs" id="wh"></div>
+      <div class="wb">
+        <button id="wl">Usar mi ubicación</button>
+        <a class="wa" href="https://open-meteo.com" target="_blank" rel="noopener">Datos: Open-Meteo</a>
+      </div>
+    </div>
+  </section>
+  <section class="page" id="p-asistente" aria-label="Google">
+    <div class="log" id="log">
+      <div class="hint">
+        <p>Busca en Google o abre tu asistente</p>
+        <div class="links">
+          <a href="https://www.google.com" target="_blank" rel="noopener">Google</a>
+          <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>
+          <a href="https://alexa.amazon.com" target="_blank" rel="noopener">Alexa</a>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <input id="q" placeholder="Buscar en Google" autocomplete="off" aria-label="Buscar en Google">
+      <button class="go" id="send">Buscar</button>
+    </div>
+  </section>
+</div>
+<nav>
+  <button data-go="reloj">Reloj</button>
+  <button data-go="asistente">Google</button>
+  <button id="style">Estilo</button>
+  <button id="tone">Tono</button>
+  <button id="fs">Pantalla completa</button>
+</nav>
+
+<div id="dlg" role="dialog" aria-modal="true" aria-label="Elegir ubicación">
+  <div class="box">
+    <h2>Escribe un código postal o una ciudad</h2>
+    <input id="pc" autocomplete="off" aria-label="Código postal o ciudad">
+    <div class="msg" id="pm"></div>
+    <div id="kp"></div>
+    <div class="acts"><button id="pcan">Cancelar</button><button class="go" id="pok">Buscar</button></div>
+  </div>
+</div>
+
+<div id="sb" aria-label="Reloj en reposo">
+  <div id="sbt"></div>
+  <div id="sbi"></div>
+  <div id="sbsun"></div>
+  <svg id="sba" viewBox="0 0 400 400"></svg>
+  <svg id="sbr" viewBox="0 0 1000 460"></svg>
+  <svg id="sbm" viewBox="0 0 1000 460"></svg>
+  <div id="sbcal">
+    <div class="cal-left">
+      <div><div class="cm" id="sbcal-m"></div><div class="ct" id="sbcal-t"></div></div>
+      <div class="cw" id="sbcal-w"></div>
+    </div>
+    <div class="cal-right">
+      <div class="cal-big" id="sbcal-d"></div>
+      <div class="cal-mini" id="sbcal-g"></div>
+    </div>
+  </div>
+  <div id="sbwx">
+    <div class="wx-top">
+      <div><div class="wx-city" id="sbwx-c">Ciudad</div><div class="wx-sub" id="sbwx-d">Cargando…</div></div>
+      <div class="wx-clk" id="sbwx-t">00:00</div>
+    </div>
+    <div class="wx-mid">
+      <div class="wx-temp" id="sbwx-tmp">--°</div>
+      <div class="wx-hl" id="sbwx-hl"></div>
+    </div>
+    <div class="wx-days" id="sbwx-days"></div>
+  </div>
+  <div id="sbp"></div>
+  <div id="sbc">
+    <button id="sbst">Estilo</button>
+    <button id="sbpal">Colores</button>
+    <button id="sbsl">Dormir</button>
+    <button id="sbe">Espera</button>
+    <button id="sbx">Salir</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const pages=['reloj','asistente'];
+function show(n){
+  if(!pages.includes(n))n='reloj';
+  pages.forEach(p=>{$('#p-'+p).classList.toggle('on',p===n);$('[data-go='+p+']').classList.toggle('on',p===n)});
+  document.body.classList.toggle('home',n==='reloj');paintW();
+  wake();
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+let lastDay='';
+function tick(){
+  const n=new Date();
+  let hh='',mm='',ap='';
+  new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).formatToParts(n).forEach(q=>{
+    if(q.type==='hour')hh=q.value;else if(q.type==='minute')mm=q.value;else if(q.type==='dayPeriod')ap=q.value;
+  });
+  const hm=hh+':'+mm+ap;
+  if(window._hm!==hm){
+    window._hm=hm;
+    const t=$('#time');t.textContent=hh+':'+mm;
+    if(ap){const x=document.createElement('span');x.style.cssText='font-size:.22em;margin-left:.15em;font-weight:800';x.textContent=ap;t.append(x)}
+  }
+  const s=n.getSeconds()+n.getMilliseconds()/1000,mi=n.getMinutes()+s/60,h=(n.getHours()%12)+mi/60;
+  $('#hh').setAttribute('transform','rotate('+h*30+')');
+  $('#mh').setAttribute('transform','rotate('+mi*6+')');
+  $('#sh').setAttribute('transform','rotate('+s*6+')');
+  const key=n.toDateString();
+  if(key!==lastDay){
+    lastDay=key;
+    $('#date').textContent=n.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+    $('#dnum').textContent=n.getDate();
+    $('#dwk').textContent=n.toLocaleDateString('es-ES',{weekday:'long'});
+    $('#dmon').textContent=n.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+    drawMonth(n);
+  }
+}
+function drawMonth(n){
+  const g=$('#grid');g.textContent='';
+  'LMXJVSD'.split('').forEach(l=>{const e=document.createElement('div');e.className='h';e.textContent=l;g.append(e)});
+  const first=(new Date(n.getFullYear(),n.getMonth(),1).getDay()+6)%7;
+  const days=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  for(let i=0;i<first;i++)g.append(document.createElement('div'));
+  for(let d=1;d<=days;d++){const e=document.createElement('div');e.className=d===n.getDate()?'t':'d';e.textContent=d;g.append(e)}
+}
+setInterval(tick,200);tick();
+
+const tones=['','ambar','rojo'];let ti=0;
+try{ti=Math.max(0,tones.indexOf(localStorage.getItem('tone')||''))}catch(e){}
+function setTone(){document.documentElement.dataset.tone=tones[ti]}
+setTone();
+$('#tone').onclick=()=>{ti=(ti+1)%tones.length;setTone();try{localStorage.setItem('tone',tones[ti])}catch(e){}};
+$('#fs').onclick=()=>{try{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(x){}};
+
+(()=>{let s='';for(let i=0;i<60;i++){const big=i%5===0,a=i*6*Math.PI/180,r1=big?80:88,r2=95;
+s+='<line x1="'+(Math.sin(a)*r1).toFixed(2)+'" y1="'+(-Math.cos(a)*r1).toFixed(2)+'" x2="'+(Math.sin(a)*r2).toFixed(2)+'" y2="'+(-Math.cos(a)*r2).toFixed(2)+'" stroke="currentColor" stroke-width="'+(big?3:1)+'" stroke-linecap="round" opacity="'+(big?1:.45)+'"/>'}
+$('#ticks').innerHTML=s})();
+const rl=$('#p-reloj');let cs='digital';
+try{cs=localStorage.getItem('clockstyle')||'digital'}catch(e){}
+rl.dataset.style=cs;
+function flip(){cs=cs==='digital'?'analog':'digital';rl.dataset.style=cs;try{localStorage.setItem('clockstyle',cs)}catch(e){}}
+rl.onclick=flip;$('#style').onclick=flip;
+
+let idle;
+function wake(){
+  document.body.classList.remove('idle');clearTimeout(idle);
+  idle=setTimeout(()=>{if(!$('#p-asistente').classList.contains('on'))document.body.classList.add('idle')},8000);
+}
+['pointerdown','pointermove','keydown'].forEach(e=>addEventListener(e,wake));
+
+let sx=null;
+addEventListener('touchstart',e=>{sx=e.target.closest('input,.log')?null:e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{
+  if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
+  if(Math.abs(dx)<70)return;
+  const cur=pages.findIndex(p=>$('#p-'+p).classList.contains('on'));
+  const nx=Math.min(pages.length-1,Math.max(0,cur+(dx<0?1:-1)));
+  location.hash=pages[nx];
+});
+
+let wsel='cal';try{wsel=localStorage.getItem('widget')||'cal'}catch(e){}
+function paintW(){const h=document.body.classList.contains('home');$('#p-calendario').classList.toggle('on',h);$('#p-tiempo').classList.toggle('on',h)}
+function swapW(){wsel=wsel==='cal'?'tiempo':'cal';try{localStorage.setItem('widget',wsel)}catch(e){}paintW()}
+$('#p-calendario').onclick=swapW;$('#p-tiempo').onclick=swapW;
+
+const WC={0:'Despejado',1:'Poco nuboso',2:'Parcialmente nublado',3:'Nublado',45:'Niebla',48:'Niebla',51:'Llovizna',53:'Llovizna',55:'Llovizna',61:'Lluvia',63:'Lluvia',65:'Lluvia fuerte',71:'Nieve',73:'Nieve',75:'Nieve',80:'Chubascos',81:'Chubascos',82:'Chubascos fuertes',95:'Tormenta',96:'Tormenta',99:'Tormenta'};
+let place=null,wxData=null;
+try{place=JSON.parse(localStorage.getItem('place'))}catch(e){}
+async function geo(q){
+  const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=8&language=es'+(/^\d{5}$/.test(q)?'&countryCode=ES':''));
+  const l=(await r.json()).results||[];
+  const p=l.find(x=>x.country_code==='ES')||l[0];
+  return p?{name:p.name,lat:p.latitude,lon:p.longitude}:null;
+}
+async function weather(){
+  try{
+    if(!place){$('#wd').textContent='Toca la ciudad para elegirla';return}
+    $('#wc').textContent=place.name;
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+place.lat+'&longitude='+place.lon+'&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code,sunset&hourly=temperature_2m&timezone=auto&forecast_days=5');
+    const j=await r.json(),c=j.current;
+    wxData=j;
+    $('#wt').textContent=Math.round(c.temperature_2m)+'°';
+    $('#wd').textContent=WC[c.weather_code]||'Variable';
+    $('#wr').textContent='Máx '+Math.round(j.daily.temperature_2m_max[0])+'° · Mín '+Math.round(j.daily.temperature_2m_min[0])+'°';
+    const i=j.hourly.time.findIndex(t=>t.slice(0,13)===c.time.slice(0,13));
+    const hs=$('#wh');hs.textContent='';
+    for(let k=1;k<=4&&i>=0;k++){const d=document.createElement('div');d.textContent=j.hourly.time[i+k].slice(11,13)+' h  '+Math.round(j.hourly.temperature_2m[i+k])+'°';hs.append(d)}
+  }catch(e){$('#wd').textContent='Sin conexión';$('#wr').textContent=String(e&&e.message||e)}
+}
+weather();setInterval(weather,900000);
+
+const inp=$('#q');
+function go(){const t=inp.value.trim();if(!t)return;window.open('https://www.google.com/search?q='+encodeURIComponent(t),'_blank','noopener');inp.value=''}
+$('#send').onclick=go;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+show(location.hash.slice(1));
+
+/* Modal de ubicación */
+(()=>{
+const dlg=$('#dlg'),pc=$('#pc'),pm=$('#pm');
+let mode='auto';try{mode=localStorage.getItem('placeMode')||'auto'}catch(e){}
+const setMode=m=>{mode=m;try{localStorage.setItem('placeMode',m)}catch(e){}};
+const openDlg=m=>{if(dlg.classList.contains('on'))return;pm.textContent=m||'';dlg.classList.add('on');pc.value=''};
+const closeDlg=()=>dlg.classList.remove('on');
+const kp=$('#kp');
+['1','2','3','4','5','6','7','8','9','\u232b','0','C'].forEach(k=>{const b=document.createElement('button');b.textContent=k;
+b.onclick=e=>{e.stopPropagation();if(k==='\u232b')pc.value=pc.value.slice(0,-1);else if(k==='C')pc.value='';else pc.value+=k};kp.append(b)});
+function save(pl){place=pl;try{localStorage.setItem('place',JSON.stringify(pl))}catch(x){}weather()}
+let busy=false;
+function gps(silent){
+  if(busy)return;
+  if(!navigator.geolocation){if(!place)openDlg('Este dispositivo no permite usar la ubicación. Escribe tu código postal.');return}
+  busy=true;if(!place)$('#wd').textContent='Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(async p=>{
+    busy=false;const la=p.coords.latitude,lo=p.coords.longitude;
+    let name=(place&&place.auto&&Math.abs(place.lat-la)<.03&&Math.abs(place.lon-lo)<.03)?place.name:'Mi ubicación';
+    if(name==='Mi ubicación'){try{const r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+la+'&longitude='+lo+'&localityLanguage=es');const j=await r.json();name=j.city||j.locality||name}catch(x){}}
+    save({name:name,lat:la,lon:lo,auto:true});
+  },err=>{
+    busy=false;
+    if(!place){$('#wd').textContent='Toca la ciudad para elegirla'}
+    if(!silent||!place)openDlg(err&&err.code===1?'Permiso de ubicación denegado. Escribe tu código postal.':'No se pudo obtener la ubicación. Escribe tu código postal.');
+  },{timeout:15000,maximumAge:300000});
+}
+async function find(){
+  const q=pc.value.trim();if(!q)return;
+  pm.textContent='Buscando…';
+  try{const r=await geo(q);if(r){closeDlg();setMode('manual');r.auto=false;save(r)}else pm.textContent='No encuentro ese lugar'}catch(x){pm.textContent='Sin conexión'}
+}
+$('#pok').onclick=find;$('#pcan').onclick=closeDlg;
+pc.addEventListener('keydown',e=>{if(e.key==='Enter')find()});
+$('#wc').onclick=e=>{e.stopPropagation();openDlg('')};
+$('#wl').onclick=e=>{e.stopPropagation();setMode('auto');gps(false)};
+if(mode==='auto')gps(true);else if(!place)gps(true);
+setInterval(()=>{if(mode==='auto')gps(true)},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(mode==='auto')gps(true);weather()}});
+})();
+
+/* Service Worker */
+(function(){if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var had=!!navigator.serviceWorker.controller,done=0;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!done&&!document.getElementById('sb').classList.contains('on')){done=1;location.reload()}});navigator.serviceWorker.register('sw.js').catch(function(){})}})();
+
+/* Modo StandBy con todas las esferas */
+(()=>{
+const SLEEP='#7a1812';
+const STY=['digital','flot','cond','condwx','analog','analog12','radial','mundo','solar','cal','tiempo'];
+const NAM=['Redondo','Flotante','Condensado','Condensado + Clima','Agujas','Analógico 12','Radial','Mundo','Solar','Calendario','Tiempo'];
+const PALS=[
+  ['#e86fb8','#d95fb0','#b9a0ff','#b13fc8'],
+  ['#ff453a','#ff9f0a','#30d158','#0a84ff'],
+  ['#64d2ff','#0a84ff','#5e5ce6','#bf5af2'],
+  ['#ffd60a','#ffb340','#ff9a2e','#ff7a1a'],
+  ['#a8ff78','#30d158','#34c759','#00b894'],
+  ['#f5f5f7','#f5f5f7','#f5f5f7','#f5f5f7']
+];
+const LAB={
+  digital:['Hora 1','Hora 2','Min 1','Min 2'],
+  flot:['Hora 1','Hora 2','Min 1','Min 2'],
+  cond:['Color'],
+  condwx:['Reloj','Clima'],
+  analog:['Segundero','Día','Agujas'],
+  analog12:['Segundero','Día','Agujas'],
+  radial:['Segundero','Día','Agujas','Marcas'],
+  mundo:['Día','Noche','Ciudad','Hora'],
+  solar:['Arriba','Abajo','Brillo'],
+  cal:['Número','Texto','Fondo'],
+  tiempo:['Fondo','Texto','Acento']
+};
+const DEF=()=>({
+  digital:PALS[0].slice(),
+  flot:['#58a6f0','#58a6f0','#0a60c0','#58a6f0'],
+  cond:['#7fb0f5','#7fb0f5','#7fb0f5','#7fb0f5'],
+  condwx:['#9be7c4','#ffffff','#9be7c4','#ffffff'],
+  analog:['#ff9f0a','#ff453a','#f5f5f7','#f5f5f7'],
+  analog12:['#ff453a','#ff9f0a','#f5f5f7','#f5f5f7'],
+  radial:['#ff9f0a','#ff453a','#f5f5f7','#9a9aa0'],
+  mundo:['#f5f5f7','#555559','#ff9f0a','#f5f5f7'],
+  solar:['#ffe14d','#ff6a1a','#ff9f0a','#ffb340'],
+  cal:['#ff6a1a','#8e8e93','#f5f5f7','#ff6a1a'],
+  tiempo:['#1976d2','#ffffff','#ffd60a','#ffffff']
+});
+const IDLES=[10,30,60,120,300];
+let S={style:'digital',idle:30,sleep:false,pal:0,cols:DEF()};
+try{
+  const o=JSON.parse(localStorage.getItem('sbset4'));
+  if(o&&o.cols)S=Object.assign(S,o,{cols:Object.assign(DEF(),o.cols)});
+  if(!STY.includes(S.style))S.style='digital';
+}catch(e){}
+
+const sb=$('#sb'),sbt=$('#sbt'),sbi=$('#sbi'),sba=$('#sba'),ctl=$('#sbc'),pan=$('#sbp');
+const save=()=>{try{localStorage.setItem('sbset4',JSON.stringify(S))}catch(e){}};
+const col=i=>S.sleep?SLEEP:S.cols[S.style][i]||S.cols[S.style][0];
+function parts(){
+  let hh='',mm='',ap='';
+  new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).formatToParts(new Date()).forEach(q=>{
+    if(q.type==='hour')hh=q.value;else if(q.type==='minute')mm=q.value;else if(q.type==='dayPeriod')ap=q.value;
+  });
+  return[hh,mm,ap];
+}
+function dayTxt(){const d=new Date();return[d.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','').toUpperCase(),d.getDate()]}
+
+/* Analógico y Analógico 12 */
+let lastAnaMode='';
+function buildA(full12){
+  lastAnaMode=full12?'12':'4';
+  let t='';
+  for(let i=0;i<60;i++){
+    if(!full12 && i%15==0)continue;
+    const a=i*Math.PI/30,q=i%5==0,r1=196,r2=r1-(q?(full12?12:20):8),sn=Math.sin(a),cs=Math.cos(a);
+    t+='<line class="tk" x1="'+(200+r1*sn)+'" y1="'+(200-r1*cs)+'" x2="'+(200+r2*sn)+'" y2="'+(200-r2*cs)+'" stroke-width="'+(q?3:1.5)+'" stroke-linecap="round" opacity="'+(q?.8:.45)+'"/>';
+  }
+  if(full12){
+    t+='<g class="nm" text-anchor="middle" font-size="30">';
+    for(let n=1;n<=12;n++){
+      const a=n*Math.PI/6,r=154;
+      t+='<text x="'+(200+r*Math.sin(a)).toFixed(1)+'" y="'+(200-r*Math.cos(a)+10).toFixed(1)+'">'+n+'</text>';
+    }
+    t+='</g>';
+  }else{
+    t+='<g class="nm" text-anchor="middle" font-size="40"><text x="200" y="68">12</text><text x="338" y="214">3</text><text x="200" y="352">6</text><text x="62" y="214">9</text></g>';
+  }
+  t+='<text id="adt" x="262" y="208" font-size="18" text-anchor="middle"></text>';
+  t+='<line id="ah" x1="200" y1="200" x2="200" y2="125" stroke-width="12" stroke-linecap="round"/><line id="am" x1="200" y1="200" x2="200" y2="70" stroke-width="9" stroke-linecap="round"/><g id="as"><line x1="200" y1="225" x2="200" y2="48" stroke-width="2.5"/><circle cx="200" cy="200" r="7" fill="#000" stroke-width="3"/></g>';
+  sba.innerHTML=t;
+}
+buildA(false);
+function updA(){
+  const need12=S.style==='analog12';
+  if((need12?'12':'4')!==lastAnaMode)buildA(need12);
+  const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=(d.getHours()%12)+m/60,c2=col(2),c0=col(0);
+  sba.querySelectorAll('.tk').forEach(e=>e.setAttribute('stroke',c2));
+  sba.querySelectorAll('.nm').forEach(e=>e.setAttribute('fill',c2));
+  const set=(id,deg,c)=>{const e=$('#'+id);e.setAttribute('transform','rotate('+deg+' 200 200)');if(c)e.setAttribute('stroke',c)};
+  set('ah',h*30,c2);set('am',m*6,c2);set('as',s*6,c0);
+  $('#as').style.display=S.sleep?'none':'';
+  $('#as circle').setAttribute('stroke',c0);
+  const [w,n]=dayTxt();
+  $('#adt').innerHTML='<tspan fill="'+col(1)+'">'+w+'</tspan><tspan fill="'+c2+'"> '+n+'</tspan>';
+}
+
+/* Radial */
+const f1=n=>Math.round(n*10)/10;
+let RW=1000,RH=460,RCX=500,RCY=230;
+function buildR(){
+  RH=460;RW=Math.round(460*innerWidth/Math.max(innerHeight,1));RCX=RW/2;RCY=RH/2;const hw=RW/2,hh=RH/2;
+  $('#sbr').setAttribute('viewBox','0 0 '+RW+' '+RH);
+  const P=(a,k)=>{const sn=Math.sin(a),cs=Math.cos(a),t=Math.min(Math.abs(sn)>1e-9?hw/Math.abs(sn):1e9,Math.abs(cs)>1e-9?hh/Math.abs(cs):1e9);return[f1(RCX+t*k*sn),f1(RCY-t*k*cs)]};
+  let t='';
+  for(let i=0;i<60;i++){
+    const a=i*Math.PI/30,h=i%5==0,c=i%15==0,k1=c?.74:h?.5:.83,k2=c?.9:h?.88:.9,p=P(a,k1),q=P(a,k2);
+    t+='<line class="rk" x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke-width="'+(h?4:2)+'" stroke-linecap="round" opacity="'+(c?.9:h?.75:.4)+'"/>';
+  }
+  [['12',RCX,RCY-.57*hh],['3',RCX+.62*hw,RCY],['6',RCX,RCY+.57*hh],['9',RCX-.62*hw,RCY]].forEach(n=>{
+    t+='<text class="rn" transform="translate('+f1(n[1])+' '+f1(n[2]+15)+') scale(1.4 1)" text-anchor="middle" font-size="44">'+n[0]+'</text>';
+  });
+  const L=(id,y1,y2,w)=>'<line id="'+id+'" x1="'+RCX+'" y1="'+f1(RCY-y1)+'" x2="'+RCX+'" y2="'+f1(RCY-y2)+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+  t+='<text id="rdt" text-anchor="end" x="'+f1(RCX+.62*hw-40)+'" y="'+f1(RCY+10)+'" font-size="27"></text>'+L('rh',22,.46*hh,14)+L('rm',22,.8*hh,11)+'<g id="rs"><line x1="'+RCX+'" y1="'+f1(RCY+.2*hh)+'" x2="'+RCX+'" y2="'+f1(RCY-.96*hh)+'" stroke-width="3"/><circle cx="'+RCX+'" cy="'+RCY+'" r="9" fill="#000" stroke-width="4"/></g>';
+  $('#sbr').innerHTML=t;
+}
+buildR();
+let rrt;addEventListener('resize',()=>{clearTimeout(rrt);rrt=setTimeout(()=>{buildR();if(S.style==='radial')updR()},200)});
+function updR(){
+  const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,h=(d.getHours()%12)+m/60,c0=col(0),c2=col(2),c3=col(3),R=$('#sbr');
+  R.querySelectorAll('.rk').forEach(e=>e.setAttribute('stroke',c3));
+  R.querySelectorAll('.rn').forEach(e=>e.setAttribute('fill',c2));
+  const set=(id,deg,c)=>{const e=R.querySelector('#'+id);e.setAttribute('transform','rotate('+deg+' '+RCX+' '+RCY+')');if(c)e.setAttribute('stroke',c)};
+  set('rh',h*30,c2);set('rm',m*6,c2);set('rs',s*6,c0);
+  R.querySelector('#rs').style.display=S.sleep?'none':'';
+  R.querySelector('#rs circle').setAttribute('stroke',c0);
+  const [w,n]=dayTxt();
+  R.querySelector('#rdt').innerHTML='<tspan fill="'+col(1)+'">'+w+'</tspan><tspan fill="'+c2+'"> '+n+'</tspan>';
+}
+
+/* Mundo */
+const MASK=["000000000000000101111011111111110000000100000000000000001100000000000000","000000000001111001111000011111110000000000000010001111111111110111000000","110111111111111111110110011111000000000111110111111111111111111111111111","000111111111111111011110001100000000011111111111111111111111111111111110","000011000111111111001111000000000001011011111111111111111111111100011000","000000000011111111111111100000000011111111111111111111111111111100010000","000000000001111111111110100000000001111111111111111111111111111100000000","000000000001111111111100000000000011101111001111111111111111111010000000","000000000001111111111000000000000011110011111111111111111111010100000000","000000000000111111110000000000000011111010011111111111111111000000000000","000000000000011110010000000000000111111111111111111111111111000000000000","000000000000000110000000000000000111111111111111001111111110000000000000","000000000000000111100000000000000111111111111110001110011100000000000000","000000000000000000100000000000000111111111111100000100001100100000000000","000000000000000000001111000000000111111111111100000000000000000000000000","000000000000000000001111110000000000001111111000000000001011000000000000","000000000000000000001111111100000000001111110000000000001010101110000000","000000000000000000001111111110000000001111110000000000000100000010000000","000000000000000000001111111100000000000111110000000000000000001000000000","000000000000000000000011111100000000001111110100000000000000111110000000","000000000000000000000011111100000000000111100100000000000001111111000000","000000000000000000000011110000000000000111100000000000000001111111100000","000000000000000000000111110000000000000111000000000000000001111111100000","000000000000000000000111100000000000000000000000000000000000000011000000","000000000000000000000110000000000000000000000000000000000000000001000010","000000000000000000000110000000000000000000000000000000000000000000000000","000000000000000000000100000000000000000000000000000000000000000000000000","000000000000000000000000000000000000000000000000000000000000000000000000"];
+const MW=72,MX0=40,MY0=36,MD=920/72;
+const mx=lo=>f1(MX0+(lo+180)/360*920),my=la=>f1(MY0+(80-la)/5*MD);
+let mdots=[];
+function buildM(){
+  let t='<g id="md">';mdots=[];
+  MASK.forEach((row,r)=>{for(let c=0;c<MW;c++)if(row[c]==='1'){const la=80-r*5-2.5,lo=-180+c*5+2.5;mdots.push([la,lo]);t+='<circle cx="'+f1(MX0+(c+.5)*MD)+'" cy="'+f1(MY0+(r+.5)*MD)+'" r="4.3"/>'}});
+  t+='</g><path id="mt" fill="none" stroke-width="3" stroke-linecap="round"/><circle id="mp" r="10"/><text id="mn" x="30" y="334" font-size="34" font-weight="800"></text><text id="mh" x="26" y="432" font-size="104" letter-spacing="-3"></text><text id="ms" x="62" y="40" font-size="30"></text><path id="ma" d="M31 26 L50 33 L40 36 L37 46 Z"/>';
+  $('#sbm').innerHTML=t;
+}
+buildM();
+let mk='';
+function updM(){
+  const d=new Date(),[hh,mm,ap]=parts(),pl=(typeof place!=='undefined'&&place)?place:{name:'Madrid',lat:40.4,lon:-3.7},M=$('#sbm');
+  const key=hh+mm+ap+S.cols.mundo.join()+S.sleep+(pl.name||'')+pl.lat+'_'+pl.lon;
+  if(key===mk&&d.getSeconds()!==0)return;mk=key;
+  const day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI/365*(day+10))*Math.PI/180,
+  sl=-((d.getUTCHours()+d.getUTCMinutes()/60)-12)*15,rad=Math.PI/180;
+  const cd=col(0),cn=S.sleep?'#2a0a08':S.cols.mundo[1],cc=col(2),ct=col(3);
+  M.querySelectorAll('#md circle').forEach((e,i)=>{const [la,lo]=mdots[i],el=Math.sin(la*rad)*Math.sin(dec)+Math.cos(la*rad)*Math.cos(dec)*Math.cos((lo-sl)*rad);e.setAttribute('fill',el>0?cd:cn)});
+  let p='';const td=Math.abs(dec)<.01?.01:dec;
+  for(let lo=-180;lo<=180;lo+=4){let la=Math.atan(-Math.cos((lo-sl)*rad)/Math.tan(td))/rad;la=Math.max(-60,Math.min(80,la));p+=(lo==-180?'M':'L')+mx(lo)+' '+my(la)}
+  const T=M.querySelector('#mt');T.setAttribute('d',p);T.setAttribute('stroke',ct);T.setAttribute('opacity',S.sleep?.5:.7);
+  const P=M.querySelector('#mp');P.setAttribute('cx',mx(pl.lon));P.setAttribute('cy',my(pl.lat));P.setAttribute('fill',cc);
+  const n=M.querySelector('#mn');n.textContent=pl.name||'Madrid';n.setAttribute('fill',cc);
+  const h=M.querySelector('#mh');h.textContent=hh+':'+mm+(ap?' '+ap:'');h.setAttribute('fill',ct);
+  const s=M.querySelector('#ms');s.textContent=hh+':'+mm;s.setAttribute('fill',ct);M.querySelector('#ma').setAttribute('fill',ct);
+}
+
+/* Esfera Calendario */
+function updCal(){
+  const n=new Date(),[hh,mm,ap]=parts(),card=$('#sbcal');
+  const cNum=col(0),cTxt=col(1),cBg=S.sleep?'#0a0202':S.cols.cal[2];
+  card.style.background=cBg;
+  card.style.border='2px solid '+(S.sleep?'#4a0e0a':cNum);
+  $('#sbcal-m').textContent=n.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  $('#sbcal-m').style.color=cTxt;
+  $('#sbcal-t').textContent=hh+':'+mm+(ap?' '+ap:'');
+  $('#sbcal-t').style.color=cTxt;
+  $('#sbcal-w').textContent=n.toLocaleDateString('es-ES',{weekday:'long'});
+  $('#sbcal-w').style.color=cNum;
+  $('#sbcal-d').textContent=n.getDate();
+  $('#sbcal-d').style.color=cNum;
+  const g=$('#sbcal-g');g.textContent='';
+  g.style.color=cTxt;
+  'LMXJVSD'.split('').forEach(l=>{const e=document.createElement('span');e.className='hd';e.textContent=l;g.append(e)});
+  const first=(new Date(n.getFullYear(),n.getMonth(),1).getDay()+6)%7;
+  const days=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  for(let i=0;i<first;i++)g.append(document.createElement('span'));
+  for(let d=1;d<=days;d++){
+    const e=document.createElement('span');
+    if(d===n.getDate()){e.className='td';e.style.color=cNum}
+    e.textContent=d;g.append(e);
+  }
+}
+
+/* Esfera Tiempo */
+function updWxCard(){
+  const [hh,mm,ap]=parts(),card=$('#sbwx');
+  const cBg=S.sleep?'#0a0202':S.cols.tiempo[0],cTxt=col(1),cAcc=col(2);
+  card.style.background=cBg;
+  card.style.color=cTxt;
+  card.style.border='2px solid '+(S.sleep?'#4a0e0a':'rgba(255,255,255,.18)');
+  $('#sbwx-c').textContent=place?place.name:'Ciudad';
+  $('#sbwx-t').textContent=hh+':'+mm+(ap?' '+ap:'');
+  const daysBox=$('#sbwx-days');daysBox.textContent='';
+  if(wxData&&wxData.current&&wxData.daily){
+    const c=wxData.current,dl=wxData.daily;
+    $('#sbwx-tmp').textContent=Math.round(c.temperature_2m)+'°';
+    $('#sbwx-d').textContent=WC[c.weather_code]||'Variable';
+    $('#sbwx-hl').innerHTML='<span style="color:'+cAcc+'">Máx '+Math.round(dl.temperature_2m_max[0])+'°</span> · Mín '+Math.round(dl.temperature_2m_min[0])+'°';
+    for(let i=1;i<Math.min(5,dl.time.length);i++){
+      const dt=new Date(dl.time[i]+'T12:00:00');
+      const wk=dt.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','');
+      const el=document.createElement('div');el.className='wx-day';
+      el.innerHTML='<small>'+wk+'</small><span>'+Math.round(dl.temperature_2m_max[i])+'° / '+Math.round(dl.temperature_2m_min[i])+'°</span>';
+      daysBox.append(el);
+    }
+  }else{
+    $('#sbwx-tmp').textContent=$('#wt').textContent||'--°';
+    $('#sbwx-d').textContent=$('#wd').textContent||'Toca Ciudad en inicio';
+    $('#sbwx-hl').textContent=$('#wr').textContent||'';
+  }
+}
+
+let last='';
+function render(force){
+  const st=S.style;
+  if(st==='analog'||st==='analog12')updA();
+  if(st==='radial')updR();
+  if(st==='mundo')updM();
+  if(st==='cal')updCal();
+  if(st==='tiempo')updWxCard();
+
+  const [hh,mm,ap]=parts(),tp=$('#wt')?$('#wt').textContent:'',k=[hh,mm,ap,st,S.cols[st].join(),S.sleep,new Date().getDate(),tp].join();
+  STY.filter(c=>c!=='digital').forEach(c=>sb.classList.toggle(c,c===st));
+  sb.classList.toggle('sleep',S.sleep);
+  $('#sbsl').textContent=S.sleep?'Despertar':'Dormir';
+  $('#sbst').textContent='Estilo: '+NAM[STY.indexOf(st)];
+  $('#sbe').textContent='Espera: '+S.idle+' s';
+
+  if(!force&&k===last)return;
+  last=k;sbt.textContent='';
+  const sol=st==='solar'&&!S.sleep,gr='linear-gradient(180deg,'+S.cols.solar[0]+','+S.cols.solar[1]+')';
+  const gl=e=>{e.style.color='transparent';e.style.backgroundImage=gr;e.style.webkitBackgroundClip=e.style.backgroundClip='text'};
+  sbt.style.filter=sol?'drop-shadow(0 0 .09em '+S.cols.solar[2]+')':'';
+
+  const slotFor=i=>st==='cond'||st==='condwx'?0:i;
+  const add=(ch,slot)=>{
+    const e=document.createElement('span');
+    e.className='d';e.textContent=ch;e.style.color=col(slotFor(slot));
+    if(sol)gl(e);sbt.append(e);
+  };
+  hh.split('').forEach((ch,i)=>add(ch,hh.length===1?0:i));
+  const c=document.createElement('span');c.className='c';c.textContent=':';
+  c.style.color=col(slotFor(0));
+  if(sol){gl(c);c.style.opacity=1}
+  sbt.append(c);
+  mm.split('').forEach((ch,i)=>add(ch,2+i));
+  if(ap){
+    const a=document.createElement('span');a.className='ap';a.textContent=ap;
+    a.style.color=col(slotFor(3));sbt.append(a);
+  }
+
+  const [w,n]=dayTxt();
+  if(st==='condwx'){
+    const cInfo=col(1);
+    sbi.innerHTML='<span style="color:'+cInfo+'">'+w+' '+n+'</span><br><span style="color:'+col(0)+'">'+( /\d/.test(tp)?tp:'--°' )+'</span>';
+    let sunTxt='';
+    if(wxData&&wxData.daily&&wxData.daily.sunset&&wxData.daily.sunset[0]){
+      sunTxt='☀ '+wxData.daily.sunset[0].slice(11,16);
+    }
+    $('#sbsun').textContent=sunTxt;
+    $('#sbsun').style.color=cInfo;
+  }else{
+    sbi.innerHTML='<span style="color:'+col(0)+'">'+w+'</span> '+n+(/\d/.test(tp)?'<br>'+tp.replace('°','°C'):'');
+  }
+}
+
+function fillPan(){
+  pan.textContent='';
+  LAB[S.style].forEach((l,i)=>{
+    const lb=document.createElement('label'),inp=document.createElement('input');
+    inp.type='color';inp.value=S.cols[S.style][i]||S.cols[S.style][0];
+    inp.oninput=()=>{S.cols[S.style][i]=inp.value;S.sleep=false;save();render(true)};
+    lb.append(inp,l);pan.append(lb);
+  });
+  const b=document.createElement('button');b.textContent='Paletas';
+  b.onclick=()=>{
+    S.pal=(S.pal+1)%PALS.length;
+    const p=PALS[S.pal].slice();
+    if(S.style==='analog'||S.style==='analog12'||S.style==='radial'){p[2]='#f5f5f7'}
+    if(S.style==='mundo'){p[0]='#f5f5f7'}
+    if(S.style==='cal'){p[2]='#1c1c1e'}
+    if(S.style==='tiempo'){p[1]='#ffffff'}
+    S.cols[S.style]=p;S.sleep=false;save();render(true);fillPan();
+  };
+  pan.append(b);
+}
+
+let hideT;
+function showCtl(v){
+  ctl.classList.toggle('on',v);
+  if(!v)pan.classList.remove('on');
+  clearTimeout(hideT);
+  if(v&&!pan.classList.contains('on'))hideT=setTimeout(()=>showCtl(false),7000);
+}
+function enter(){if(sb.classList.contains('on'))return;render(true);sb.classList.add('on');showCtl(false)}
+function leave(){sb.classList.remove('on');showCtl(false);arm()}
+sb.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+sb.addEventListener('click',e=>{if(e.target.closest('#sbc,#sbp'))return;showCtl(!ctl.classList.contains('on'))});
+$('#sbst').onclick=()=>{S.style=STY[(STY.indexOf(S.style)+1)%STY.length];S.sleep=false;save();render(true);if(pan.classList.contains('on'))fillPan();showCtl(true)};
+$('#sbpal').onclick=()=>{S.sleep=false;save();render(true);fillPan();pan.classList.toggle('on');showCtl(true)};
+$('#sbsl').onclick=()=>{S.sleep=!S.sleep;save();render(true);showCtl(true)};
+$('#sbe').onclick=()=>{S.idle=IDLES[(IDLES.indexOf(S.idle)+1)%IDLES.length];save();render(true);showCtl(true)};
+$('#sbx').onclick=leave;
+$('#fs').addEventListener('click',()=>setTimeout(enter,250));
+
+let T;
+function arm(){
+  clearTimeout(T);
+  T=setTimeout(()=>{
+    if($('#p-reloj').classList.contains('on')&&!$('#dlg').classList.contains('on'))enter();
+    else arm();
+  },S.idle*1000);
+}
+['pointerdown','pointermove','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{if(!sb.classList.contains('on'))arm()},{passive:true}));
+arm();
+setInterval(()=>{if(sb.classList.contains('on'))render()},1000);
+})();
+</script>
+</body>
+</html>
